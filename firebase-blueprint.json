@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and preferences.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "department": { "type": "string" },
+        "institute": { "type": "string" },
+        "age": { "type": "number" },
+        "phone": { "type": "string" },
+        "joinedAt": { "type": "number" }
+      },
+      "required": ["id", "email", "name", "joinedAt"]
+    },
+    "QuizAttempt": {
+      "title": "Quiz Attempt",
+      "description": "A single question attempt by a user.",
+      "type": "object",
+      "properties": {
+        "questionId": { "type": "string" },
+        "skill": { "type": "string" },
+        "isCorrect": { "type": "boolean" },
+        "userAnswer": { "type": "string" },
+        "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "timestamp": { "type": "number" },
+        "mistakeType": { "type": "string" },
+        "analysis": { "type": "string" }
+      },
+      "required": ["questionId", "skill", "isCorrect", "userAnswer", "confidence", "timestamp"]
+    },
+    "StudyPlan": {
+        "title": "Study Plan",
+        "description": "The current AI-generated study plan.",
+        "type": "object",
+        "properties": {
+          "plan": { "type": "array" },
+          "updatedAt": { "type": "number" }
+        }
+    },
+    "PredictionAttempt": {
+      "title": "Prediction Attempt",
+      "description": "Log of AI prediction vs student's actual performance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "questionId": { "type": "string" },
+        "skill": { "type": "string" },
+        "predictedProbability": { "type": "number" },
+        "actualResult": { "type": "number" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["userId", "questionId", "skill", "predictedProbability", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    },
+    "/users/{userId}/history/{attemptId}": {
+      "schema": "QuizAttempt",
+      "description": "History of quiz attempts for the user."
+    },
+    "/users/{userId}/plans/current": {
+        "schema": "StudyPlan",
+        "description": "Current active study plan."
+    },
+    "/attempts/{attemptId}": {
+      "schema": "PredictionAttempt",
+      "description": "Global log of AI predictions for AUC analysis."
+    }
+  }
+}

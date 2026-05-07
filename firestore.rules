@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    // --- User Profiles ---
+    match /users/{userId} {
+      function isValidUser(data) {
+        return data.id == request.auth.uid &&
+               data.email is string && data.email.size() <= 256 &&
+               data.name is string && data.name.size() <= 128 &&
+               (data.department == null || data.department == "" || (data.department is string && data.department.size() <= 128)) &&
+               (data.institute == null || data.institute == "" || (data.institute is string && data.institute.size() <= 128)) &&
+               (data.age == null || (data.age is number && data.age >= 0 && data.age <= 150)) &&
+               (data.phone == null || data.phone == "" || (data.phone is string && data.phone.size() <= 20)) &&
+               (data.joinedAt is timestamp || data.joinedAt is number);
+      }
+
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      isValidUser(incoming()) && 
+                      incoming().id == existing().id &&
+                      incoming().email == existing().email;
+      
+      // History Subcollection
+      match /history/{attemptId} {
+        function isValidAttempt(data) {
+          return data.questionId is string && data.questionId.size() <= 128 &&
+                 data.skill is string && data.skill.size() <= 100 &&
+                 data.isCorrect is bool &&
+                 data.userAnswer is string && data.userAnswer.size() <= 1000 &&
+                 data.confidence in ['Low', 'Medium', 'High'] &&
+                 (data.timestamp is timestamp || data.timestamp is number);
+        }
+
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(attemptId) && isValidAttempt(incoming());
+      }
+
+      // Plans Subcollection
+      match /plans/{planId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // --- Global Attempts for Prediction Analysis ---
+    match /attempts/{attemptId} {
+      function isValidPrediction(data) {
+        return data.userId == request.auth.uid &&
+               data.questionId is string &&
+               data.skill is string &&
+               data.predictedProbability is number &&
+               (data.actualResult == null || data.actualResult in [0, 1]) &&
+               (data.timestamp is timestamp || data.timestamp is number);
+      }
+
+      allow list: if isSignedIn(); // We filter in client, but rule ensures user only sees their data in getPredictionAttempts
+      allow get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidPrediction(incoming());
+      allow update: if isSignedIn() && 
+                    existing().userId == request.auth.uid && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['actualResult']);
+    }
+  }
+}

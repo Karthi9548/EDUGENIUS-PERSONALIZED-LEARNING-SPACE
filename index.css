@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-[#f9fafb] text-slate-800 font-sans antialiased;
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  .glass {
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+  
+  .glass-dark {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+  }
+  
+  .card-shadow {
+    box-shadow: 0 8px 32px 0 rgba(16, 185, 129, 0.05);
+  }
+  
+  .progress-glow {
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+  }
+
+  .btn-primary {
+    @apply px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl transition-all duration-300 shadow-lg shadow-emerald-100 font-bold text-sm active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply px-6 py-3 bg-white border border-emerald-100 text-emerald-600 rounded-2xl transition-all duration-300 shadow-sm font-bold text-sm active:scale-95;
+  }
+}
